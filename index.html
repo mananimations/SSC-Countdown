@@ -9,15 +9,15 @@
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;text-align:center;overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head>
+</style><style>.logo,#end,#end img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#end img{pointer-events:none}</style></head>
 <body>
 <style>
 #rain{position:fixed;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none;z-index:0}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,.22) 3px 4px)}
 main{position:relative;z-index:1}
 .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px 16px;background:radial-gradient(ellipse at 50% 15%,#2a0b4d88,transparent 60%),radial-gradient(ellipse at 50% 100%,#14400f66,transparent 55%)}
-.logo{width:min(760px,100%);height:auto;margin-bottom:-12px;animation:jolt 6s steps(1) infinite}
-@keyframes jolt{92%{transform:translate(-5px,1px);filter:hue-rotate(40deg)}94%{transform:translate(5px,-1px)}96%{transform:none;filter:none}}
+.logo{width:min(760px,100%);aspect-ratio:1400/769;background:center/contain no-repeat;margin-bottom:-12px;animation:jolt 6s steps(1) infinite}
+@keyframes jolt{92%{transform:translate(-5px,1px)}94%{transform:translate(5px,-1px)}96%{transform:none}}
 h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Russo One',sans-serif;letter-spacing:.14em;text-shadow:-2px 0 var(--pink),2px 0 var(--green),0 0 24px var(--purple)}
 .clock{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,2vw,18px);width:min(760px,100%);margin:28px 0 20px}
 .unit{padding:16px 2px 12px;background:linear-gradient(#1b0d33cc,#0c0718ee);border:1px solid #b45cff66;border-bottom:3px solid var(--green);box-shadow:0 0 24px #7a22d044,inset 0 0 20px #7a22d033;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
@@ -27,7 +27,7 @@ h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Russo One',sans-serif;letter-spacing:.1
 <canvas id="rain" aria-hidden="true"></canvas>
 <main>
 <section class="hero">
-  <img class="logo" src="logo.webp" alt="Special Strike Corruption">
+  <div class="logo" role="img" aria-label="Special Strike Corruption"></div>
   <h1 id="head">SSC RELEASE COUNTDOWN</h1>
   <div class="clock" role="timer" aria-label="Time until release">
     <div class="unit"><span class="num" id="d">--</span><span class="lab">DAYS</span></div>
@@ -44,24 +44,58 @@ h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Russo One',sans-serif;letter-spacing:.1
 @keyframes dark{from{opacity:0}}
 @keyframes show{from{opacity:0}}
 </style>
-<div id="end" hidden><img src="end.png" alt="Meme: a cat circled in red, captioned THIS delinquent smoked 70 pounds of crack and he died"></div>
+<div id="end" hidden><img alt="Meme: a cat circled in red, captioned THIS delinquent smoked 70 pounds of crack and he died"></div>
 <script>
+// Images are stored scrambled and unscrambled here, so the files don't open on their own.
+async function load(file, type, use){
+  try {
+    const r = await fetch(file);
+    if (!r.ok) throw 0;
+    const data = Uint8Array.from(atob(await r.text()), c => c.charCodeAt(0)), key = 'corruption-7f3a91';
+    for (let i = 0; i < data.length; i++) data[i] ^= key.charCodeAt(i % key.length) ^ (i*31 & 255);
+    use(URL.createObjectURL(new Blob([data], {type})));
+  } catch (e) { setTimeout(() => load(file, type, use), 3000); }
+}
+load('logo.txt', 'image/webp', url => document.querySelector('.logo').style.backgroundImage = `url(${url})`);
+// Block right-click and drag saving
+for (const n of ['contextmenu','dragstart']) document.addEventListener(n, e => e.preventDefault());
+
 // Release: midnight Eastern, December 28, 2026 (the Z means UTC)
 const target = Date.parse("2026-12-28T05:00:00Z"), $ = id => document.getElementById(id);
 let done = false;
 function blackout(){
   done = true;
+  load('end.txt', 'image/png', url => document.querySelector('#end img').src = url);
   $('end').hidden = false;
   document.documentElement.style.overflow = 'hidden';
   document.querySelector('main').inert = true;
 }
+// Time comes from the web server, never the device clock. performance.now()
+// only measures elapsed time, so changing the clock doesn't move it.
+let serverTime = null, syncedAt = 0;
+async function sync(){
+  try {
+    const start = performance.now();
+    const r = await fetch('logo.txt?t=' + Math.random(), {method:'HEAD', cache:'no-store'});
+    const date = Date.parse(r.headers.get('date'));
+    if (r.ok && date) {
+      syncedAt = performance.now();
+      serverTime = date + (syncedAt - start)/2;
+      tick();
+    }
+  } catch (e) {}
+  if (serverTime === null) setTimeout(sync, 3000);
+}
 function tick(){
-  const left = Math.max(0, Math.ceil((target - Date.now())/1000));
+  if (serverTime === null) return;
+  const now = serverTime + performance.now() - syncedAt;
+  const left = Math.max(0, Math.ceil((target - now)/1000));
   const v = {d:Math.floor(left/86400), h:Math.floor(left/3600)%24, m:Math.floor(left/60)%60, s:left%60};
   for (const k in v) $(k).textContent = String(v[k]).padStart(2,'0');
   if (!left && !done) blackout();
 }
-tick(); setInterval(tick, 250);
+sync(); setInterval(tick, 250); setInterval(sync, 300000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
 const c = $('rain'), x = c.getContext('2d'); let drops = [];
 function size(){ c.width = innerWidth; c.height = innerHeight; drops = Array.from({length:Math.ceil(c.width/18)},()=>Math.random()*c.height/18); }
