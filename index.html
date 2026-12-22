@@ -90,9 +90,38 @@ function tick(){
   const now = serverTime + performance.now() - syncedAt;
   const left = Math.max(0, Math.ceil((target - now)/1000));
   const v = {d:Math.floor(left/86400), h:Math.floor(left/3600)%24, m:Math.floor(left/60)%60, s:left%60};
-  for (const k in v) $(k).textContent = String(v[k]).padStart(2,'0');
+  for (const k in v) { const t = String(v[k]).padStart(2,'0'); $(k).textContent = $(k).dataset.v = t; }
+  setG(left);
   if (!left && !done) blackout();
 }
+// Glitch intensity: 0 a week out, rising (steeply near the end) to 1 at release.
+let g = 0;
+const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function setG(left){ g = Math.pow(Math.min(1, Math.max(0, 1 - left/604800)), 2); $('rain').style.opacity = .22 + .5*g; }
+const R = (a,b) => a + Math.random()*(b-a), P = p => Math.random() < p;
+const junk = '01#%@$&?/\\<>';
+const garble = t => [...t].map(c => c === ' ' || !P(.6) ? c : junk[Math.floor(Math.random()*junk.length)]).join('');
+const logo = document.querySelector('.logo'), main = document.querySelector('main'), head = $('head'), HEAD = head.textContent;
+function glitch(){
+  if (done || reduced || g < .01) return;
+  logo.style.transform = logo.style.filter = logo.style.clipPath = main.style.transform = main.style.opacity = '';
+  if (P(.04 + .6*g)) {
+    const x = R(-1,1)*(4 + 40*g);
+    logo.style.transform = `translate(${x}px,${R(-1,1)*(2+10*g)}px) skewX(${R(-1,1)*18*g}deg)`;
+    logo.style.filter = `drop-shadow(${3+12*g}px 0 #ff38e0) drop-shadow(${-3-12*g}px 0 #8dff4a)`;
+    if (P(g)) { const a = R(0,70); logo.style.clipPath = `inset(${a}% 0 ${R(0,100-a-8)}% 0)`; }
+  }
+  document.querySelectorAll('.num').forEach(n => {
+    n.style.transform = '';
+    if (P(.5*g)) { n.style.transform = `translate(${R(-1,1)*(2+12*g)}px,${R(-1,1)*4*g}px)`; }
+    if (P(.3*g)) { n.textContent = garble(n.dataset.v || ''); setTimeout(() => n.textContent = n.dataset.v, 70); }
+  });
+  if (P(.3*g)) { head.textContent = garble(HEAD); setTimeout(() => head.textContent = HEAD, 80); }
+  if (P(.3*g)) main.style.transform = `translate(${R(-1,1)*10*g}px,${R(-1,1)*6*g}px)`;
+  if (P(.15*g)) main.style.opacity = R(.35,.8);
+}
+setInterval(glitch, 90);
+
 sync(); setInterval(tick, 250); setInterval(sync, 300000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
