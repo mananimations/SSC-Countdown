@@ -3,11 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SSC Release Countdown</title>
 <meta name="claude:search" content="A release countdown for Special Strike Corruption. It shows days, hours, minutes and seconds to one worldwide release moment. When it reaches zero the page goes dark and shows a picture. Dark glitch style in purple and green.">
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#080510;--purple:#b45cff;--pink:#ff38e0;--green:#8dff4a;--text:#f4efff;--dim:#a99bc4}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;text-align:center;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Comic Sans MS','Comic Sans','Chalkboard SE','Comic Neue',cursive;text-align:center;overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><style>.logo,#end,#end img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#end img{pointer-events:none}</style></head>
 <body>
@@ -18,10 +17,10 @@ main{position:relative;z-index:1}
 .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px 16px;background:radial-gradient(ellipse at 50% 15%,#2a0b4d88,transparent 60%),radial-gradient(ellipse at 50% 100%,#14400f66,transparent 55%)}
 .logo{width:min(760px,100%);aspect-ratio:1400/769;background:center/contain no-repeat;margin-bottom:-12px;animation:jolt 6s steps(1) infinite}
 @keyframes jolt{92%{transform:translate(-5px,1px)}94%{transform:translate(5px,-1px)}96%{transform:none}}
-h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Russo One',sans-serif;letter-spacing:.14em;text-shadow:-2px 0 var(--pink),2px 0 var(--green),0 0 24px var(--purple)}
+h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Comic Sans MS','Comic Sans','Chalkboard SE','Comic Neue',cursive;letter-spacing:.14em;text-shadow:-2px 0 var(--pink),2px 0 var(--green),0 0 24px var(--purple)}
 .clock{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,2vw,18px);width:min(760px,100%);margin:28px 0 20px}
 .unit{padding:16px 2px 12px;background:linear-gradient(#1b0d33cc,#0c0718ee);border:1px solid #b45cff66;border-bottom:3px solid var(--green);box-shadow:0 0 24px #7a22d044,inset 0 0 20px #7a22d033;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
-.num{display:block;font:clamp(1.9rem,9vw,4.6rem)/1.1 'Russo One',sans-serif;font-variant-numeric:tabular-nums;background:linear-gradient(#fff 52%,#d88cff 53%,#eeddff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px var(--purple))}
+.num{display:block;font:clamp(1.9rem,9vw,4.6rem)/1.1 'Comic Sans MS','Comic Sans','Chalkboard SE','Comic Neue',cursive;font-variant-numeric:tabular-nums;background:linear-gradient(#fff 52%,#d88cff 53%,#eeddff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px var(--purple))}
 .lab{font-size:clamp(.6rem,2.3vw,.9rem);letter-spacing:.18em;color:var(--green)}
 </style>
 <canvas id="rain" aria-hidden="true"></canvas>
