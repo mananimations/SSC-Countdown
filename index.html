@@ -97,7 +97,7 @@ function tick(){
 // Glitch intensity: 0 a week out, rising (steeply near the end) to 1 at release.
 let g = 0;
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
-function setG(left){ g = Math.pow(Math.min(1, Math.max(0, 1 - left/604800)), 2); $('rain').style.opacity = .22 + .5*g; }
+function setG(left){ g = .35*Math.pow(Math.min(1, Math.max(0, 1 - left/604800)), 2.5); $('rain').style.opacity = .22 + .3*g; }
 const R = (a,b) => a + Math.random()*(b-a), P = p => Math.random() < p;
 const junk = '01#%@$&?/\\<>';
 const garble = t => [...t].map(c => c === ' ' || !P(.6) ? c : junk[Math.floor(Math.random()*junk.length)]).join('');
@@ -129,21 +129,21 @@ function screenGlitch(G){
     if (im) im.style.cssText = 'animation:none;opacity:' + Math.max(0, Math.min(1, t - 1.5));
     base.append(e);
   }
-  const n = Math.min(30, Math.round(2 + 9*G)), maxS = 20 + 200*G;
+  const soft = !done, n = soft ? Math.round(1 + 4*G) : Math.min(30, Math.round(2 + 9*G)), maxS = soft ? 6 + 60*G : 20 + 200*G;
   for (let i = 0; i < n; i++) {
-    const h = R(4, 30 + 70*G) * (P(.12*G) ? 4 : 1), y = R(0, Math.max(1, H-h)), dx = R(-1,1) * maxS * (P(.2) ? 2.5 : 1);
+    const h = soft ? R(3, 8 + 25*G) : R(4, 30 + 70*G) * (P(.12*G) ? 4 : 1), y = R(0, Math.max(1, H-h)), dx = R(-1,1) * maxS * (!soft && P(.2) ? 2.5 : 1);
     const b = document.createElement('div');
     b.style.cssText = `position:fixed;left:0;width:100%;top:${y}px;height:${h}px;overflow:hidden;background:#080510`;
-    if (P(.3 + .25*G)) b.style.filter = tints[Math.floor(R(0, tints.length))];
+    if (P(soft ? .15 : .3 + .25*G)) b.style.filter = tints[Math.floor(R(0, tints.length))];
     const w = document.createElement('div');
     w.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform:translate(${dx}px,${-y - sy}px)`;
     w.append(base.cloneNode(true)); b.append(w); gl.append(b);
   }
-  for (let i = 0, nb = Math.round(3 + 14*G); i < nb; i++) {
-    gx.globalAlpha = R(.5, 1); gx.fillStyle = cols[Math.floor(R(0, cols.length))];
-    gx.fillRect(R(0,W), R(0,H), R(30, 80 + 240*G), R(6, 26));
+  for (let i = 0, nb = soft ? Math.round(1 + 4*G) : Math.round(3 + 14*G); i < nb; i++) {
+    gx.globalAlpha = soft ? R(.3, .6) : R(.5, 1); gx.fillStyle = cols[Math.floor(R(0, cols.length))];
+    gx.fillRect(R(0,W), R(0,H), soft ? R(20, 60) : R(30, 80 + 240*G), soft ? R(3, 8) : R(6, 26));
   }
-  for (let i = 0, nm = Math.round(G*3 + (P(.5) ? 1 : 0)); i < nm; i++) {
+  for (let i = 0, nm = soft ? 0 : Math.round(G*3 + (P(.5) ? 1 : 0)); i < nm; i++) {
     const x0 = R(0,W), y0 = R(0,H), cw = R(60, 200 + 200*G), ch = R(40, 140 + 100*G), cell = P(.5) ? 8 : 14;
     for (let x = 0; x < cw; x += cell) for (let y = 0; y < ch; y += cell) {
       gx.globalAlpha = R(.4, .95);
@@ -162,14 +162,14 @@ function glitch(){
     G = 1.5 + .8*t; p = 1;                      // worse than anything before, and rising
   } else {
     if (g < .01) { clearGlitch(); return; }
-    G = g; p = .05 + .8*g;
+    G = g; p = .03 + .35*g;
   }
-  document.querySelectorAll('.num').forEach(n => {
+  if (done) document.querySelectorAll('.num').forEach(n => {
     n.style.transform = '';
     if (P(.5*G)) n.style.transform = `translate(${R(-1,1)*(2+12*G)}px,${R(-1,1)*4*G}px)`;
     if (P(.3*G)) { n.textContent = garble(n.dataset.v || ''); setTimeout(() => n.textContent = n.dataset.v, 70); }
   });
-  if (P(.3*G)) { head.textContent = garble(HEAD); setTimeout(() => head.textContent = HEAD, 80); }
+  if (P(done ? .3*G : .1*G)) { head.textContent = garble(HEAD); setTimeout(() => head.textContent = HEAD, 80); }
   if (P(p)) screenGlitch(G); else clearGlitch();
 }
 setInterval(glitch, 70);
