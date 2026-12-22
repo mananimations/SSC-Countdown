@@ -37,9 +37,9 @@ h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Comic Sans MS','Comic Sans','Chalkboard
 </section>
 </main>
 <style>
-#end{position:fixed;inset:0;z-index:10;background:#000;display:flex;align-items:center;justify-content:center;padding:16px;animation:dark 1.5s both}
+#end{position:fixed;inset:0;z-index:10;background:#000;display:flex;align-items:center;justify-content:center;padding:16px;animation:dark 4s linear both}
 #end[hidden]{display:none}
-#end img{max-width:100%;max-height:100%;width:min(924px,100%);object-fit:contain;animation:show 1s 1.5s both}
+#end img{width:min(360px,70vw);max-height:60vh;object-fit:contain;animation:show 0s 4s both}
 @keyframes dark{from{opacity:0}}
 @keyframes show{from{opacity:0}}
 </style>
@@ -97,7 +97,7 @@ function tick(){
 // Glitch intensity: 0 a week out, rising (steeply near the end) to 1 at release.
 let g = 0;
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
-function setG(left){ g = .35*Math.pow(Math.min(1, Math.max(0, 1 - left/604800)), 2.5); $('rain').style.opacity = .22 + .3*g; }
+function setG(left){ g = .45*Math.pow(Math.min(1, Math.max(0, 1 - left/604800)), 2.2); $('rain').style.opacity = .22 + .3*g; }
 const R = (a,b) => a + Math.random()*(b-a), P = p => Math.random() < p;
 const junk = '01#%@$&?/\\<>';
 const garble = t => [...t].map(c => c === ' ' || !P(.6) ? c : junk[Math.floor(Math.random()*junk.length)]).join('');
@@ -124,9 +124,9 @@ function screenGlitch(G){
   base.append(m);
   if (done) {
     const t = (performance.now() - doneAt)/1000, e = endEl.cloneNode(true);
-    e.style.animation = 'none'; e.style.opacity = Math.min(1, t/1.5);
+    e.style.animation = 'none'; e.style.opacity = Math.min(1, t/4);
     const im = e.querySelector('img');
-    if (im) im.style.cssText = 'animation:none;opacity:' + Math.max(0, Math.min(1, t - 1.5));
+    if (im) im.style.cssText = 'animation:none;opacity:0';
     base.append(e);
   }
   const soft = !done, n = soft ? Math.round(1 + 4*G) : Math.min(30, Math.round(2 + 9*G)), maxS = soft ? 6 + 60*G : 20 + 200*G;
@@ -158,8 +158,9 @@ function glitch(){
   let G, p;
   if (done) {
     const t = (performance.now() - doneAt)/1000;
-    if (t > 2.6) { clearGlitch(); return; }   // fade finished: leave the image clean
-    G = 1.5 + .8*t; p = 1;                      // worse than anything before, and rising
+    if (t > 4) { clearGlitch(); return; }       // jump cut: the image appears and the glitching stops
+    const k = t/4;
+    G = .4 + 3.1*Math.pow(k, 1.7); p = Math.min(1, .25 + .85*k);   // slowly builds to worse than ever
   } else {
     if (g < .01) { clearGlitch(); return; }
     G = g; p = .03 + .35*g;
