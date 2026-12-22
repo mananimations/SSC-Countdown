@@ -8,7 +8,7 @@
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--text);font-family:'Comic Sans MS','Comic Sans','Chalkboard SE','Comic Neue',cursive;text-align:center;overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><style>.logo,#end,#end img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#end img{pointer-events:none}</style></head>
+</style><style>.logo,#end,#end img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#end img{pointer-events:none}</style><style>#gl,#gc{position:fixed;inset:0;pointer-events:none;-webkit-user-select:none;user-select:none}#gl{z-index:12}#gc{z-index:13}</style></head>
 <body>
 <style>
 #rain{position:fixed;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none;z-index:0}
@@ -61,9 +61,9 @@ for (const n of ['contextmenu','dragstart']) document.addEventListener(n, e => e
 
 // Release: midnight Eastern, December 28, 2026 (the Z means UTC)
 const target = Date.parse("2026-12-28T05:00:00Z"), $ = id => document.getElementById(id);
-let done = false;
+let done = false, doneAt = 0;
 function blackout(){
-  done = true;
+  done = true; doneAt = performance.now();
   load('end.txt', 'image/png', url => document.querySelector('#end img').src = url);
   $('end').hidden = false;
   document.documentElement.style.overflow = 'hidden';
@@ -101,26 +101,78 @@ function setG(left){ g = Math.pow(Math.min(1, Math.max(0, 1 - left/604800)), 2);
 const R = (a,b) => a + Math.random()*(b-a), P = p => Math.random() < p;
 const junk = '01#%@$&?/\\<>';
 const garble = t => [...t].map(c => c === ' ' || !P(.6) ? c : junk[Math.floor(Math.random()*junk.length)]).join('');
-const logo = document.querySelector('.logo'), main = document.querySelector('main'), head = $('head'), HEAD = head.textContent;
+const main = document.querySelector('main'), head = $('head'), HEAD = head.textContent, endEl = $('end');
+const gl = document.createElement('div'), gc = document.createElement('canvas');
+gl.id = 'gl'; gc.id = 'gc'; document.body.append(gl, gc);
+const gx = gc.getContext('2d');
+function gsize(){ gc.width = innerWidth; gc.height = innerHeight; }
+gsize(); addEventListener('resize', gsize);
+const tints = ['','','hue-rotate(90deg) saturate(2)','hue-rotate(280deg) saturate(2.5)','invert(1)','saturate(4) contrast(1.4)','brightness(2) contrast(.7)','grayscale(1) contrast(1.6)'];
+const cols = ['#d90000','#2bff2b','#a64dff','#ff2bd6','#3dffb0','#ff7a00','#ffffff'];
+const hues = [270,300,100,120,0,330];
+let glActive = false;
+function clearGlitch(){ if (!glActive) return; gl.textContent = ''; gx.clearRect(0,0,gc.width,gc.height); glActive = false; }
+
+// Real screen tearing: slices of a copy of the page are cut out, shifted sideways and tinted,
+// then blocks and pixel mosaics are painted over the top.
+function screenGlitch(G){
+  gl.textContent = ''; gx.clearRect(0,0,gc.width,gc.height); glActive = true;
+  const W = innerWidth, H = innerHeight, sy = scrollY;
+  const base = document.createElement('div');
+  const m = main.cloneNode(true);
+  m.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  base.append(m);
+  if (done) {
+    const t = (performance.now() - doneAt)/1000, e = endEl.cloneNode(true);
+    e.style.animation = 'none'; e.style.opacity = Math.min(1, t/1.5);
+    const im = e.querySelector('img');
+    if (im) im.style.cssText = 'animation:none;opacity:' + Math.max(0, Math.min(1, t - 1.5));
+    base.append(e);
+  }
+  const n = Math.min(30, Math.round(2 + 9*G)), maxS = 20 + 200*G;
+  for (let i = 0; i < n; i++) {
+    const h = R(4, 30 + 70*G) * (P(.12*G) ? 4 : 1), y = R(0, Math.max(1, H-h)), dx = R(-1,1) * maxS * (P(.2) ? 2.5 : 1);
+    const b = document.createElement('div');
+    b.style.cssText = `position:fixed;left:0;width:100%;top:${y}px;height:${h}px;overflow:hidden;background:#080510`;
+    if (P(.3 + .25*G)) b.style.filter = tints[Math.floor(R(0, tints.length))];
+    const w = document.createElement('div');
+    w.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform:translate(${dx}px,${-y - sy}px)`;
+    w.append(base.cloneNode(true)); b.append(w); gl.append(b);
+  }
+  for (let i = 0, nb = Math.round(3 + 14*G); i < nb; i++) {
+    gx.globalAlpha = R(.5, 1); gx.fillStyle = cols[Math.floor(R(0, cols.length))];
+    gx.fillRect(R(0,W), R(0,H), R(30, 80 + 240*G), R(6, 26));
+  }
+  for (let i = 0, nm = Math.round(G*3 + (P(.5) ? 1 : 0)); i < nm; i++) {
+    const x0 = R(0,W), y0 = R(0,H), cw = R(60, 200 + 200*G), ch = R(40, 140 + 100*G), cell = P(.5) ? 8 : 14;
+    for (let x = 0; x < cw; x += cell) for (let y = 0; y < ch; y += cell) {
+      gx.globalAlpha = R(.4, .95);
+      gx.fillStyle = `hsl(${hues[Math.floor(R(0, hues.length))] + R(-15,15)} ${R(40,90)}% ${R(15,60)}%)`;
+      gx.fillRect(x0 + x, y0 + y, cell, cell);
+    }
+  }
+  gx.globalAlpha = 1;
+}
 function glitch(){
-  if (done || reduced || g < .01) return;
-  logo.style.transform = logo.style.filter = logo.style.clipPath = main.style.transform = main.style.opacity = '';
-  if (P(.04 + .6*g)) {
-    const x = R(-1,1)*(4 + 40*g);
-    logo.style.transform = `translate(${x}px,${R(-1,1)*(2+10*g)}px) skewX(${R(-1,1)*18*g}deg)`;
-    logo.style.filter = `drop-shadow(${3+12*g}px 0 #ff38e0) drop-shadow(${-3-12*g}px 0 #8dff4a)`;
-    if (P(g)) { const a = R(0,70); logo.style.clipPath = `inset(${a}% 0 ${R(0,100-a-8)}% 0)`; }
+  if (reduced) return;
+  let G, p;
+  if (done) {
+    const t = (performance.now() - doneAt)/1000;
+    if (t > 2.6) { clearGlitch(); return; }   // fade finished: leave the image clean
+    G = 1.5 + .8*t; p = 1;                      // worse than anything before, and rising
+  } else {
+    if (g < .01) { clearGlitch(); return; }
+    G = g; p = .05 + .8*g;
   }
   document.querySelectorAll('.num').forEach(n => {
     n.style.transform = '';
-    if (P(.5*g)) { n.style.transform = `translate(${R(-1,1)*(2+12*g)}px,${R(-1,1)*4*g}px)`; }
-    if (P(.3*g)) { n.textContent = garble(n.dataset.v || ''); setTimeout(() => n.textContent = n.dataset.v, 70); }
+    if (P(.5*G)) n.style.transform = `translate(${R(-1,1)*(2+12*G)}px,${R(-1,1)*4*G}px)`;
+    if (P(.3*G)) { n.textContent = garble(n.dataset.v || ''); setTimeout(() => n.textContent = n.dataset.v, 70); }
   });
-  if (P(.3*g)) { head.textContent = garble(HEAD); setTimeout(() => head.textContent = HEAD, 80); }
-  if (P(.3*g)) main.style.transform = `translate(${R(-1,1)*10*g}px,${R(-1,1)*6*g}px)`;
-  if (P(.15*g)) main.style.opacity = R(.35,.8);
+  if (P(.3*G)) { head.textContent = garble(HEAD); setTimeout(() => head.textContent = HEAD, 80); }
+  if (P(p)) screenGlitch(G); else clearGlitch();
 }
-setInterval(glitch, 90);
+setInterval(glitch, 70);
 
 sync(); setInterval(tick, 250); setInterval(sync, 300000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
