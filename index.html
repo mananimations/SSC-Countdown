@@ -21,6 +21,7 @@ h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Comic Sans MS','Comic Sans','Chalkboard
 .clock{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,2vw,18px);width:min(760px,100%);margin:28px 0 20px}
 .unit{padding:16px 2px 12px;background:linear-gradient(#1b0d33cc,#0c0718ee);border:1px solid #b45cff66;border-bottom:3px solid var(--green);box-shadow:0 0 24px #7a22d044,inset 0 0 20px #7a22d033;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .num{display:block;font:clamp(1.9rem,9vw,4.6rem)/1.1 'Comic Sans MS','Comic Sans','Chalkboard SE','Comic Neue',cursive;font-variant-numeric:tabular-nums;background:linear-gradient(#fff 52%,#d88cff 53%,#eeddff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px var(--purple))}
+.slot{position:relative}.slot.roll{clip-path:inset(0 -24px)}.num.old{position:absolute;left:0;top:0;width:100%;pointer-events:none}
 .lab{font-size:clamp(.6rem,2.3vw,.9rem);letter-spacing:.18em;color:var(--green)}
 </style>
 <canvas id="rain" aria-hidden="true"></canvas>
@@ -29,10 +30,10 @@ h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Comic Sans MS','Comic Sans','Chalkboard
   <div class="logo" role="img" aria-label="Special Strike Corruption"></div>
   <h1 id="head">SSC RELEASE COUNTDOWN</h1>
   <div class="clock" role="timer" aria-label="Time until release">
-    <div class="unit"><span class="num" id="d">--</span><span class="lab">DAYS</span></div>
-    <div class="unit"><span class="num" id="h">--</span><span class="lab">HOURS</span></div>
-    <div class="unit"><span class="num" id="m">--</span><span class="lab">MINUTES</span></div>
-    <div class="unit"><span class="num" id="s">--</span><span class="lab">SECONDS</span></div>
+    <div class="unit"><div class="slot"><span class="num" id="d">--</span></div><span class="lab">DAYS</span></div>
+    <div class="unit"><div class="slot"><span class="num" id="h">--</span></div><span class="lab">HOURS</span></div>
+    <div class="unit"><div class="slot"><span class="num" id="m">--</span></div><span class="lab">MINUTES</span></div>
+    <div class="unit"><div class="slot"><span class="num" id="s">--</span></div><span class="lab">SECONDS</span></div>
   </div>
 </section>
 </main>
@@ -71,6 +72,20 @@ function blackout(){
 }
 // Time comes from the web server, never the device clock. performance.now()
 // only measures elapsed time, so changing the clock doesn't move it.
+// When a number changes, the old one rushes upward (exponential ease-in) and the new one
+// drops in from below with a stiff, mechanical bounce.
+function setNum(el, t){
+  const prev = el.dataset.v;
+  el.textContent = el.dataset.v = t;
+  if (reduced || done || !prev || prev === t || !/^\d+$/.test(prev)) return;
+  const slot = el.parentNode, old = document.createElement('span');
+  old.className = 'num old'; old.textContent = old.dataset.v = prev;
+  slot.append(old); slot.classList.add('roll');
+  old.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-120%)',opacity:0}],
+    {duration:380, easing:'cubic-bezier(.7,0,.84,0)', fill:'forwards'}).onfinish = () => old.remove();
+  el.animate([{transform:'translateY(110%)'},{transform:'translateY(-14%)',offset:.45},{transform:'translateY(6%)',offset:.65},{transform:'translateY(-3%)',offset:.8},{transform:'translateY(0)'}],
+    {duration:520, delay:140, easing:'linear', fill:'backwards'}).onfinish = () => slot.classList.remove('roll');
+}
 let serverTime = null, syncedAt = 0;
 async function sync(){
   try {
@@ -90,7 +105,7 @@ function tick(){
   const now = serverTime + performance.now() - syncedAt;
   const left = Math.max(0, Math.ceil((target - now)/1000));
   const v = {d:Math.floor(left/86400), h:Math.floor(left/3600)%24, m:Math.floor(left/60)%60, s:left%60};
-  for (const k in v) { const t = String(v[k]).padStart(2,'0'); $(k).textContent = $(k).dataset.v = t; }
+  for (const k in v) setNum($(k), String(v[k]).padStart(2,'0'));
   setG(left);
   if (!left && !done) blackout();
 }
