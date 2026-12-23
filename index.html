@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SSC Release Countdown</title>
-<meta name="claude:search" content="A release countdown for Special Strike Corruption. It shows days, hours, minutes and seconds to one worldwide release moment. When it reaches zero the page goes dark and shows a picture. Dark glitch style in purple and green.">
+<meta name="claude:search" content="A release countdown for Special Strike Corruption. It shows days, hours, minutes and seconds to one worldwide release moment. When it reaches zero the page cuts to black with a fake command window. Dark glitch style in purple and green.">
 <style>
 :root{color-scheme:dark;--bg:#080510;--purple:#b45cff;--pink:#ff38e0;--green:#8dff4a;--text:#f4efff;--dim:#a99bc4}
 *{box-sizing:border-box;margin:0}
@@ -40,13 +40,35 @@ h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Comic Sans MS','Comic Sans','Chalkboard
 </section>
 </main>
 <style>
-#end{position:fixed;inset:0;z-index:10;background:#000;display:flex;align-items:center;justify-content:center;padding:16px;animation:dark 4s linear both}
-#end[hidden]{display:none}
-#end img{width:min(360px,70vw);max-height:60vh;object-fit:contain;animation:show 0s 4s both}
-@keyframes dark{from{opacity:0}}
-@keyframes show{from{opacity:0}}
+#end{position:fixed;inset:0;z-index:20;background:#000;overflow:hidden}
+#end[hidden],#win[hidden],#fin[hidden]{display:none}
+#win{text-align:left;position:absolute;top:70px;right:-20px;width:979px;height:512px;box-sizing:border-box;border:1px solid #1883d7;background:#000;transform-origin:top right;-webkit-user-select:none;user-select:none}
+#win .tb{height:30px;background:#fff;color:#000;font:12px/30px 'Segoe UI',Arial,sans-serif;position:relative;padding-left:32px}
+#win .ic{position:absolute;left:8px;top:8px;width:16px;height:14px;background:#000;color:#fff;font:7px/14px Consolas,monospace;text-align:center}
+#win .bt{position:absolute;right:0;top:0;display:flex}
+#win .bt b{width:46px;text-align:center;font-weight:400;font-size:13px}
+#win .mx:before{content:"";display:inline-block;width:9px;height:9px;border:1px solid #000;vertical-align:-1px}
+#win .bd{position:relative;height:480px}
+#win pre{margin:0;padding:0 40px 0 1px;color:#c0c0c0;font:16px/19px Consolas,'Lucida Console','DejaVu Sans Mono',monospace;white-space:pre-wrap;word-break:break-all}
+#win .cur{display:inline-block;width:9px;height:2px;background:#c0c0c0;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+#win .sb{position:absolute;right:0;top:0;bottom:0;width:17px;background:#f0f0f0;color:#606060;font-size:7px;text-align:center}
+#win .sb u{display:block;height:17px;line-height:17px;text-decoration:none}
+#win .sb i{position:absolute;left:1px;right:1px;top:17px;height:14px;background:#cdcdcd}
+#win .sb u:last-child{position:absolute;bottom:0;left:0;right:0}
+#fin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;color:#fff;font:clamp(24px,4.5vw,44px) Arial,Helvetica,sans-serif}
 </style>
-<div id="end" hidden><img alt="Meme: a cat circled in red, captioned THIS delinquent smoked 70 pounds of crack and he died"></div>
+<div id="end" hidden>
+  <div id="win" hidden>
+    <div class="tb"><span class="ic">C:\</span>Administrator: Command Prompt<span class="bt"><b>&#8212;</b><b class="mx"></b><b>&#10005;</b></span></div>
+    <div class="bd"><pre>Microsoft Windows [Version 10.0.16299.19]
+(c) 2017 Microsoft Corporation. All rights reserved.
+
+C:\WINDOWS\system32&gt;<span id="typed"></span><span class="cur"></span></pre>
+      <div class="sb"><u>&#9650;</u><i></i><u>&#9660;</u></div></div>
+  </div>
+  <div id="fin" hidden>today is the day.</div>
+</div>
 <script>
 // Images are stored scrambled and unscrambled here, so the files don't open on their own.
 async function load(file, type, use){
@@ -64,13 +86,33 @@ for (const n of ['contextmenu','dragstart']) document.addEventListener(n, e => e
 
 // Release: midnight Eastern, December 28, 2026 (the Z means UTC)
 const target = Date.parse("2026-12-28T05:00:00Z"), $ = id => document.getElementById(id);
-let done = false, doneAt = 0;
+let done = false, wasCounting = false;
 function blackout(){
-  done = true; doneAt = performance.now();
-  load('end.txt', 'image/png', url => document.querySelector('#end img').src = url);
+  done = true;
   $('end').hidden = false;
   document.documentElement.style.overflow = 'hidden';
   document.querySelector('main').inert = true;
+  wasCounting ? startCmd() : showFinal();   // arrived after zero: skip the prompt, just the text
+}
+// Hard cut to black. A fake command window "types" the message: every key you press
+// (any key) adds the next letter of the message. When it's finished, cut to the final text.
+const PHRASE = "Its finally time. I am so fucking excited for Special Strike Corruption. Who the fuck even is jaspag? I dont even know who bro is. All I know is forgotten has his hand out to feed me, but I'm too busy to take the food because I'm too busy being excited.............................";
+function showFinal(){ $('win').hidden = true; $('fin').hidden = false; }
+function startCmd(){
+  const win = $('win'), out = $('typed'); win.hidden = false;
+  const fit = () => win.style.transform = `scale(${Math.min(1, (innerWidth + 20)/979)})`;
+  fit(); addEventListener('resize', fit);
+  let k = 0;
+  const type = () => {
+    if (k >= PHRASE.length) return;
+    out.textContent += PHRASE[k++];
+    if (k >= PHRASE.length) setTimeout(showFinal, 400);
+  };
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') { e.preventDefault(); type(); }
+  });
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') type(); });
 }
 // Time comes from the web server, never the device clock. performance.now()
 // only measures elapsed time, so changing the clock doesn't move it.
@@ -122,6 +164,7 @@ function tick(){
   const v = {d:Math.floor(left/86400), h:Math.floor(left/3600)%24, m:Math.floor(left/60)%60, s:left%60};
   for (const k in v) setNum($(k), String(v[k]).padStart(2,'0'));
   setG(left);
+  if (left > 0) wasCounting = true;
   if (!left && !done) blackout();
 }
 // Glitch intensity: 0 a week out, rising (steeply near the end) to 1 at release.
@@ -131,7 +174,7 @@ function setG(left){ g = .45*Math.pow(Math.min(1, Math.max(0, 1 - left/604800)),
 const R = (a,b) => a + Math.random()*(b-a), P = p => Math.random() < p;
 const junk = '01#%@$&?/\\<>';
 const garble = t => [...t].map(c => c === ' ' || !P(.6) ? c : junk[Math.floor(Math.random()*junk.length)]).join('');
-const main = document.querySelector('main'), head = $('head'), HEAD = head.textContent, endEl = $('end');
+const main = document.querySelector('main'), head = $('head'), HEAD = head.textContent;
 const gl = document.createElement('div'), gc = document.createElement('canvas');
 gl.id = 'gl'; gc.id = 'gc'; document.body.append(gl, gc);
 const gx = gc.getContext('2d');
@@ -152,13 +195,6 @@ function screenGlitch(G){
   const m = main.cloneNode(true);
   m.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
   base.append(m);
-  if (done) {
-    const t = (performance.now() - doneAt)/1000, e = endEl.cloneNode(true);
-    e.style.animation = 'none'; e.style.opacity = Math.min(1, t/4);
-    const im = e.querySelector('img');
-    if (im) im.style.cssText = 'animation:none;opacity:0';
-    base.append(e);
-  }
   const soft = !done, n = soft ? Math.round(1 + 4*G) : Math.min(30, Math.round(2 + 9*G)), maxS = soft ? 6 + 60*G : 20 + 200*G;
   for (let i = 0; i < n; i++) {
     const h = soft ? R(3, 8 + 25*G) : R(4, 30 + 70*G) * (P(.12*G) ? 4 : 1), y = R(0, Math.max(1, H-h)), dx = R(-1,1) * maxS * (!soft && P(.2) ? 2.5 : 1);
@@ -185,22 +221,9 @@ function screenGlitch(G){
 }
 function glitch(){
   if (reduced) return;
-  let G, p;
-  if (done) {
-    const t = (performance.now() - doneAt)/1000;
-    if (t > 4) { clearGlitch(); return; }       // jump cut: the image appears and the glitching stops
-    const k = t/4;
-    G = .4 + 3.1*Math.pow(k, 1.7); p = Math.min(1, .25 + .85*k);   // slowly builds to worse than ever
-  } else {
-    if (g < .01) { clearGlitch(); return; }
-    G = g; p = .03 + .35*g;
-  }
-  if (done) document.querySelectorAll('.num').forEach(n => {
-    n.style.transform = '';
-    if (P(.5*G)) n.style.transform = `translate(${R(-1,1)*(2+12*G)}px,${R(-1,1)*4*G}px)`;
-    if (P(.3*G)) { n.dataset.g = 1; paint(n, garble(n.dataset.v || '')); setTimeout(() => { delete n.dataset.g; paint(n, n.dataset.v); }, 70); }
-  });
-  if (P(done ? .3*G : .1*G)) { head.textContent = garble(HEAD); setTimeout(() => head.textContent = HEAD, 80); }
+  if (done || g < .01) { clearGlitch(); return; }
+  const G = g, p = .03 + .35*g;
+  if (P(.1*G)) { head.textContent = garble(HEAD); setTimeout(() => head.textContent = HEAD, 80); }
   if (P(p)) screenGlitch(G); else clearGlitch();
 }
 setInterval(glitch, 70);
