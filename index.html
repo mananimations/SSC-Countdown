@@ -58,18 +58,8 @@ h1{font:clamp(1.15rem,4.4vw,2.2rem)/1.3 'Comic Sans MS','Comic Sans','Chalkboard
 #win .sb u:last-child{position:absolute;bottom:0;left:0;right:0}
 #fin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;color:#fff;font:clamp(24px,4.5vw,44px) Arial,Helvetica,sans-serif}
 </style>
-<div id="end" hidden>
-  <div id="win" hidden>
-    <div class="tb"><span class="ic">C:\</span>Administrator: Command Prompt<span class="bt"><b>&#8212;</b><b class="mx"></b><b>&#10005;</b></span></div>
-    <div class="bd"><pre>Microsoft Windows [Version 10.0.16299.19]
-(c) 2017 Microsoft Corporation. All rights reserved.
-
-C:\WINDOWS\system32&gt;<span id="typed"></span><span class="cur"></span></pre>
-      <div class="sb"><u>&#9650;</u><i></i><u>&#9660;</u></div></div>
-  </div>
-  <div id="fin" hidden>today is the day.</div>
-</div>
 <script>
+(() => {
 // Images are stored scrambled and unscrambled here, so the files don't open on their own.
 async function load(file, type, use){
   try {
@@ -87,17 +77,30 @@ for (const n of ['contextmenu','dragstart']) document.addEventListener(n, e => e
 // Release: midnight Eastern, December 28, 2026 (the Z means UTC)
 const target = Date.parse("2026-12-28T05:00:00Z"), $ = id => document.getElementById(id);
 let done = false, wasCounting = false;
+function buildEnd(){
+  const e = document.createElement('div'); e.id = 'end';
+  e.innerHTML = String.raw`  <div id="win" hidden>
+    <div class="tb"><span class="ic">C:\</span>Administrator: Command Prompt<span class="bt"><b>&#8212;</b><b class="mx"></b><b>&#10005;</b></span></div>
+    <div class="bd"><pre>Microsoft Windows [Version 10.0.16299.19]
+(c) 2017 Microsoft Corporation. All rights reserved.
+
+C:\WINDOWS\system32&gt;<span id="typed"></span><span class="cur"></span></pre>
+      <div class="sb"><u>&#9650;</u><i></i><u>&#9660;</u></div></div>
+  </div>
+  <div id="fin" hidden></div>`;
+  return e;
+}
 function blackout(){
   done = true;
-  $('end').hidden = false;
+  document.body.append(buildEnd());
   document.documentElement.style.overflow = 'hidden';
   document.querySelector('main').inert = true;
   wasCounting ? startCmd() : showFinal();   // arrived after zero: skip the prompt, just the text
 }
 // Hard cut to black. A fake command window "types" the message: every key you press
 // (any key) adds the next letter of the message. When it's finished, cut to the final text.
-const PHRASE = "Its finally time. I am so fucking excited for Special Strike Corruption. Who the fuck even is jaspag? I dont even know who bro is. All I know is forgotten has his hand out to feed me, but I'm too busy to take the food because I have his dick in my mouth.............................";
-function showFinal(){ $('win').hidden = true; $('fin').hidden = false; }
+const PHRASE = atob("SXRzIGZpbmFsbHkgdGltZS4gSSBhbSBzbyBmdWNraW5nIGV4Y2l0ZWQgZm9yIFNwZWNpYWwgU3RyaWtlIENvcnJ1cHRpb24uIFdobyB0aGUgZnVjayBldmVuIGlzIGphc3BhZz8gSSBkb250IGV2ZW4ga25vdyB3aG8gYnJvIGlzLiBBbGwgSSBrbm93IGlzIGZvcmdvdHRlbiBoYXMgaGlzIGhhbmQgb3V0IHRvIGZlZWQgbWUsIGJ1dCBJJ20gdG9vIGJ1c3kgdG8gdGFrZSB0aGUgZm9vZCBiZWNhdXNlIEkgaGF2ZSBoaXMgZGljayBpbiBteSBtb3V0aC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4u");
+function showFinal(){ $('win').hidden = true; $('fin').textContent = atob("dG9kYXkgaXMgdGhlIGRheS4="); $('fin').hidden = false; }
 function startCmd(){
   const win = $('win'), out = $('typed'); win.hidden = false;
   const fit = () => win.style.transform = `scale(${Math.min(1, (innerWidth + 20)/979)})`;
@@ -240,5 +243,22 @@ function rain(){
 }
 size(); addEventListener('resize', size);
 if (!matchMedia('(prefers-reduced-motion:reduce)').matches) setInterval(rain, 90);
+
+// ---- Tamper guards (deterrents only: nothing running in a browser can be made fully tamper-proof) ----
+const bail = () => location.reload();
+addEventListener('keydown', e => {
+  const c = e.ctrlKey || e.metaKey;
+  if (e.key === 'F12' || (c && e.shiftKey && 'KeyI KeyJ KeyC'.includes(e.code)) || (e.metaKey && e.altKey && 'KeyI KeyJ KeyC KeyU'.includes(e.code)) || (c && 'KeyU KeyS'.includes(e.code) && !e.shiftKey)) {
+    e.preventDefault(); e.stopImmediatePropagation(); bail();
+  }
+}, true);
+// Opening developer tools: a debugger statement stalls only while they are open.
+setInterval(() => { const t = performance.now(); (function(){ debugger; })(); if (performance.now() - t > 400) bail(); }, 1000);
+// Logging an object whose property is read only when a console is open.
+const probe = new Image(); Object.defineProperty(probe, 'id', { get(){ bail(); return ''; } });
+setInterval(() => console.log(probe), 1500);
+// The ending doesn't exist in the page until zero; if it shows up early, or vanishes after, start over.
+setInterval(() => { if (done !== !!$('end')) bail(); }, 500);
+})();
 </script>
 </body></html>
